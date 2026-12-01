@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-2.0-only
--- Amber: Default's skin with square corners, Departure Mono and Material Symbols Sharp icons.
+-- Amber: Default's skin with square corners, Iosevka Custom and Material Symbols Sharp icons.
 
-local FONT = "Departure Mono"
+local FONT = "Iosevka Custom"
 local ICON_FONT = "Material Symbols Sharp"
 
 -- SF Symbol name → Material Symbols Sharp codepoint; unmapped names (applelogo) fall back to the SF Symbol.
@@ -101,11 +101,6 @@ local ICONS = {
 -- Default output transport → bar icon: Bluetooth (AirPods and the like) → headphones, USB (headsets) → mic.
 local OUTPUT_ICONS = { bluetooth = "headphones", usb = "mic.fill" }
 
--- Pixel fonts stay crisp only at multiples of their grid (Departure Mono 11 pt).
-local function snap(size, grid)
-    return math.max(grid, math.floor(size / grid + 0.25) * grid)
-end
-
 -- A popout root with radius 0 gets OmniWM's default rounded chrome, so "square" is a hair above 0.
 local SQUARE = 0.01
 
@@ -126,7 +121,7 @@ look = require("./skin")({
         -- monospace digits never jitter, and widths like "00:00 PM" leave a gap after a 24-hour time
         props.reserve = nil
         props.font = FONT
-        props.size = snap(props.size or 13, 11)
+        props.size = props.size or 13
         if props.color ~= "accentForeground" then
             props.shadow = props.shadow or "foreground/0.35"
             props.shadowRadius = props.shadowRadius or 3
