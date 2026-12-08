@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-2.0-only
--- Amber: Default's skin with square corners, Iosevka Custom and Material Symbols Sharp icons.
+-- Amber: Default's skin with square corners, ComicCaret Nerd Font and Material Symbols Sharp icons.
 
-local FONT = "Iosevka Custom"
+local FONT = "ComicCaret Nerd Font"
 local ICON_FONT = "Material Symbols Sharp"
 
 -- SF Symbol name → Material Symbols Sharp codepoint; unmapped names (applelogo) fall back to the SF Symbol.
@@ -98,8 +98,9 @@ local ICONS = {
     ["xmark.circle.fill"] = "\u{E888}", -- cancel
 }
 
--- Default output transport → bar icon: Bluetooth (AirPods and the like) → headphones, USB (headsets) → mic.
-local OUTPUT_ICONS = { bluetooth = "headphones", usb = "mic.fill" }
+local HEADPHONE_KINDS = { headphones = true, airpods = true, airpodspro = true, airpodsmax = true, beats = true }
+
+local BAR_SIZES = { text = 12, small = 12, time = 12, symbol = 14, barSymbol = 14 }
 
 -- A popout root with radius 0 gets OmniWM's default rounded chrome, so "square" is a hair above 0.
 local SQUARE = 0.01
@@ -107,7 +108,22 @@ local SQUARE = 0.01
 local look
 look = require("./skin")({
     hover = "accent/0.15",
-    size = { symbol = 18, barSymbol = 18 },
+    size = { symbol = 14, barSymbol = 14, icon = 14 },
+    px = function(ctx, role)
+        if BAR_SIZES[role] and not ctx.select("bar", "style", "vertical") then
+            return BAR_SIZES[role]
+        end
+        return look.size[role] * look.scale(ctx)
+    end,
+    -- the OmniWM logo matches the app icons in workspace cells, other bar icons use barSymbol
+    barSymbolProps = function(ctx, props)
+        if not ctx.select("bar", "style", "vertical") then
+            local logo = props.name == "omniwm" or props.name == "omniwm.lock"
+            props.size = look.px(ctx, if logo then "icon" else "barSymbol")
+            props.weight = look.barWeight
+        end
+        return props
+    end,
     radius = function()
         return SQUARE
     end,
@@ -121,7 +137,7 @@ look = require("./skin")({
         -- monospace digits never jitter, and widths like "00:00 PM" leave a gap after a 24-hour time
         props.reserve = nil
         props.font = FONT
-        props.size = props.size or 13
+        props.size = props.size or 12
         if props.color ~= "accentForeground" then
             props.shadow = props.shadow or "foreground/0.35"
             props.shadowRadius = props.shadowRadius or 3
@@ -137,7 +153,7 @@ look = require("./skin")({
         props.weight = nil
         props.text = char
         props.font = ICON_FONT
-        props.size = props.size or 14
+        props.size = props.size or 12
         return ui.text(props)
     end,
     panel = function(_, props)
@@ -180,16 +196,20 @@ look = require("./skin")({
         local name = if state.wired then "network" elseif state.power and state.connected then "wifi" else "wifi.slash"
         return look.bar(ctx, { hover = look.hover, look.barGlyph(ctx, { name = name }) })
     end,
-    -- Default's volume picks its icon by device kind, which USB headsets don't report; go by transport
     volumeBar = function(ctx, m)
-        local transport
+        local headphones = false
         for _, device in ctx.data.outputs or {} do
             if device.default then
-                transport = device.transport
+                -- Core Audio doesn't expose the kind of USB headsets like the HyperX Cloud.
+                local name = string.lower(device.name or "")
+                headphones = HEADPHONE_KINDS[device.kind] or name:find("headphone", 1, true)
+                    or name:find("headset", 1, true) or name:find("hyperx cloud", 1, true)
+                break
             end
         end
-        local name = if m.muted then "speaker.slash.fill" else OUTPUT_ICONS[transport] or m.symbol
-        local props = { hover = look.hover, look.barGlyph(ctx, { name = name }) }
+        local name = headphones and "headphones" or m.symbol
+        local color = headphones and (m.muted or m.volume == 0) and "secondaryForeground" or nil
+        local props = { hover = look.hover, look.barGlyph(ctx, { name = name, color = color }) }
         if m.volume then
             props[2] = look.text{ text = m.percent }
         end
@@ -197,4 +217,27 @@ look = require("./skin")({
     end,
 })
 
-return look
+-- Widgets pass their own sizes, so the horizontal bar is normalized to one text and one icon size.
+local function sizeBarNodes(node)
+    if node.font == FONT then
+        node.size = BAR_SIZES.text
+    elseif node.font == ICON_FONT then
+        node.size = BAR_SIZES.symbol
+    end
+    for _, child in ipairs(node) do
+        if type(child) == "table" then
+            sizeBarNodes(child)
+        end
+    end
+end
+
+look = table.clone(look)
+local bar = look.bar
+function look.bar(ctx, props)
+    if not ctx.select("bar", "style", "vertical") then
+        sizeBarNodes(props)
+    end
+    return bar(ctx, props)
+end
+
+return table.freeze(look)
