@@ -10,12 +10,11 @@ local HOVER = "focus/0.14"
 local WIDTH = 200
 
 local ACTIONS = {
-    { command = "session lock", symbol = "lock.fill", label = function() return omniwm.l10n("Lock") end },
-    { command = "session sleep", symbol = "moon.fill", label = function() return omniwm.l10n("Sleep") end },
-    { command = "session logout", symbol = "rectangle.portrait.and.arrow.right",
-        label = function() return omniwm.l10n("Log Out…") end },
-    { command = "session restart", symbol = "arrow.clockwise", label = function() return omniwm.l10n("Restart…") end },
-    { command = "session shutdown", symbol = "power", label = function() return omniwm.l10n("Shut Down…") end },
+    { command = "session lock", symbol = "lock.fill", label = "Lock" },
+    { command = "session sleep", symbol = "moon.fill", label = "Sleep" },
+    { command = "session logout", symbol = "rectangle.portrait.and.arrow.right", label = "Log Out…" },
+    { command = "session restart", symbol = "arrow.clockwise", label = "Restart…" },
+    { command = "session shutdown", symbol = "power", label = "Shut Down…" },
 }
 
 local function panel(style: BarStyle, props)
@@ -36,7 +35,7 @@ function render(ctx: Context)
     local size = 32 * style.height / 40
     return ui.stack{ w = size, h = size, radius = look.radius(size / 2 - 1),
         fill = if style.backgrounds then "surface" else nil, border = if style.backgrounds then "border/0.6" else nil,
-        borderWidth = 1, hover = "accent/0.12", onClick = ui.popout, help = omniwm.l10n("Shut Down…"),
+        borderWidth = 1, hover = "accent/0.12", onClick = ui.popout, help = "Shut Down…",
         look.barGlyph(ctx, { name = "power", color = "accent" }) }
 end
 
@@ -48,7 +47,7 @@ function popout(ctx: Context)
             hover = if shutdown then "accent/0.12" else HOVER, onClick = action.command,
             look.glyph{ name = action.symbol, w = 14, h = 14,
                 color = if shutdown then "accent" else "secondaryForeground" },
-            look.text{ text = action.label(), color = if shutdown then "accent" else nil } }
+            look.text{ text = action.label, color = if shutdown then "accent" else nil } }
     end
     return panel(ctx.data.bar.style, rows)
 end
