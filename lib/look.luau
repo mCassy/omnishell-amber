@@ -16,12 +16,12 @@ local ICONS = {
     ["arrow.up.forward.app"] = "\u{E89E}", -- open_in_new
     ["backward.fill"] = "\u{E045}", -- skip_previous
     ["forward.fill"] = "\u{E044}", -- skip_next
-    ["battery.0percent"] = "\u{F8AE}", -- battery_horiz_000
-    ["battery.25percent"] = "\u{F8AE}", -- battery_horiz_000
-    ["battery.50percent"] = "\u{F8AF}", -- battery_horiz_050
-    ["battery.75percent"] = "\u{F8B0}", -- battery_horiz_075
-    ["battery.100percent"] = "\u{F13B}", -- battery_full_alt
-    ["battery.100percent.bolt"] = "\u{E1A3}", -- battery_charging_full
+    ["battery.0percent"] = "\u{F30D}", -- battery_android_0
+    ["battery.25percent"] = "\u{F30B}", -- battery_android_2
+    ["battery.50percent"] = "\u{F309}", -- battery_android_4
+    ["battery.75percent"] = "\u{F307}", -- battery_android_6
+    ["battery.100percent"] = "\u{F304}", -- battery_android_full
+    ["battery.100percent.bolt"] = "\u{F305}", -- battery_android_bolt
     ["beats.headphones"] = "\u{F01F}", -- headphones
     ["headphones"] = "\u{F01F}", -- headphones
     ["airpods"] = "\u{F01F}", -- headphones
@@ -100,7 +100,7 @@ local ICONS = {
 
 local HEADPHONE_KINDS = { headphones = true, airpods = true, airpodspro = true, airpodsmax = true, beats = true }
 
-local BAR_SIZES = { text = 12, small = 12, time = 12, symbol = 14, barSymbol = 14 }
+local BAR_SIZES = { text = 12, small = 12, time = 12, symbol = 16, barSymbol = 16 }
 
 -- A popout root with radius 0 gets OmniWM's default rounded chrome, so "square" is a hair above 0.
 local SQUARE = 0.01
@@ -184,9 +184,10 @@ look = require("./skin")({
         pill.border = if workspace.focused then "accent" elseif occupied then "border" else nil
         pill.borderWidth = 1
     end,
-    -- solid zap looks heavier than the outlined icons, so charging keeps the level icon
-    batterySymbol = function(level)
-        return if level > 85 then "battery.100percent"
+    -- outlined bolt, not Default's solid charging icon, to match the outlined level icons
+    batterySymbol = function(level, charging)
+        return if charging then "battery.100percent.bolt"
+            elseif level > 85 then "battery.100percent"
             elseif level > 35 then "battery.50percent"
             elseif level > 10 then "battery.25percent"
             else "battery.0percent"
